@@ -176,6 +176,30 @@ describe('parseKakaoNotifications (여러 건)', () => {
   })
 })
 
+describe('KB증권 체결 안내 (안내 문구 포함 형식)', () => {
+  const input = `[KB증권] 주식 체결 안내
+
+고객님, 주문하신 키움증권 주식이 체결됐으니 확인해주세요.
+
+■ 계좌: 255-***-*44 [01] 
+■ 종목명: 키움증권 
+■ 주문수량: 1주 
+■ 체결금액: 251,500원 
+■ 내용: 매수체결(80092202)`
+
+  it('KB증권으로 파싱', () => {
+    expect(parseKakaoNotification(input)).toEqual({
+      broker: 'KB증권',
+      type: '매수',
+      symbol: '키움증권',
+      quantity: 1,
+      price: 251500,
+      accountNumber: '255-***-*44 [01]',
+    })
+    expect(parseKakaoNotifications(input)).toHaveLength(1)
+  })
+})
+
 describe('matchAccountId', () => {
   const accounts = [
     { id: 'a1', broker: '한국투자증권', accountNumber: '44123416-01' },
@@ -192,6 +216,17 @@ describe('matchAccountId', () => {
   })
   it('같은 증권사 계좌가 여러 개면 매칭하지 않음', () => {
     expect(matchAccountId(accounts, { broker: 'KB증권' })).toBeUndefined()
+  })
+  it('계좌 증권사명을 소문자·약칭으로 적어도 매칭', () => {
+    const short = [
+      { id: 's1', broker: '신한', accountNumber: '신한' },
+      { id: 's2', broker: '한국', accountNumber: '한국' },
+      { id: 's3', broker: 'kb', accountNumber: 'kb' },
+      { id: 's4', broker: '키움', accountNumber: '키움' },
+    ]
+    expect(matchAccountId(short, { broker: 'KB증권', accountNumber: '255-***-*44 [01]' })).toBe('s3')
+    expect(matchAccountId(short, { broker: '한국투자증권', accountNumber: '44****16-01' })).toBe('s2')
+    expect(matchAccountId(short, { broker: '키움증권' })).toBe('s4')
   })
 })
 

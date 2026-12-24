@@ -204,6 +204,12 @@ export function matchAccountId(
     const matched = head.length >= 2 ? accounts.find(a => a.accountNumber.includes(head)) : undefined
     if (matched) return matched.id
   }
-  const sameBroker = accounts.filter(a => a.broker.replace(/\s/g, '').includes(parsed.broker.replace(/증권$/, '')))
+  // 계좌 증권사명을 'kb', '한국'처럼 짧게 적어도 매칭되도록 대소문자·공백·'증권'을 빼고 양방향 비교
+  const norm = (s: string) => s.replace(/\s/g, '').replace(/증권$/, '').toLowerCase()
+  const target = norm(parsed.broker)
+  const sameBroker = accounts.filter(a => {
+    const name = norm(a.broker)
+    return name.length > 0 && (name.includes(target) || target.includes(name))
+  })
   return sameBroker.length === 1 ? sameBroker[0].id : undefined
 }
